@@ -54,17 +54,13 @@ public class DtrBarEntry : IDisposable
     // ReSharper disable once ParameterHidesMember
     private void OnMetersCollected(object? sender, LogParser.CollectMetersResponseData meters)
     {
-        fight = meters.Fights.LastOrDefault();
+        var newFight = meters.Fights.LastOrDefault();
 
-        if (fight == null)
+        if (newFight == null)
             return;
 
-        var newSegment = fight.Segments.MaxBy(s => (s.StartTime, s.Encounter.Id));
-        var newSegmentStartTime = newSegment != null
-            ? DateTimeOffset.FromUnixTimeMilliseconds(newSegment.StartTime)
-            : DateTimeOffset.MinValue;
-
-        segment = newSegment;
+        fight = newFight;
+        segment = fight.Segments.MaxBy(s => (s.StartTime, s.Encounter.Id));
     }
 
     private void OnFrameworkUpdate(IFramework framework)
