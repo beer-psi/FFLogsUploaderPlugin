@@ -60,7 +60,7 @@ public class DtrBarEntry : IDisposable
             return;
 
         fight = newFight;
-        segment = fight.Segments.MaxBy(s => (s.StartTime, s.Encounter.Id));
+        segment = fight.Segments.MaxBy(s => (s.StartTime, s.Id));
     }
 
     private void OnFrameworkUpdate(IFramework framework)
