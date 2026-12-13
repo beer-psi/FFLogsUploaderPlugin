@@ -38,18 +38,22 @@ public class LogParser(int id = 1) : IDisposable
         if (Started)
         {
             parserReceiveMessage = null;
-            engine.Dispose();
+            await Task.Factory.StartNew(engine.Dispose, token, TaskCreationOptions.DenyChildAttach,
+                scheduler.ExclusiveScheduler);
             engine = new V8ScriptEngine();
         }
         
         await Task.Factory.StartNew(() =>
         {
+            // engine.AddHostObject("__logger", HostItemFlags.PrivateAccess, Plugin.Log);
             engine.Execute($$"""
                            globalThis.window = globalThis;
                            window.receiveMessageFns = [];
                            window.addEventListener = (type, listener, options) => {
                                if (type == "message") {
                                    receiveMessageFns.push(listener);
+                               } else {
+                                   // __logger.Warning(`Could not handle unknown event listener of type ${type}`);
                                }
                            };
                            window.location = {
@@ -87,9 +91,14 @@ public class LogParser(int id = 1) : IDisposable
                                        ));
                                    },
                                };
+                               window.parent = source;
                                
                                for (const fn of receiveMessageFns) {
-                                   fn({ source, origin: 'http://localhost:8080', data: JSON.parse(data) });
+                                   try {
+                                       fn({ source, origin: 'http://localhost:8080', data: JSON.parse(data) });
+                                   } catch (e) {
+                                       // __logger.Error(`Error calling event listener: ${e}`);
+                                   }
                                }
                            };
                            """);
